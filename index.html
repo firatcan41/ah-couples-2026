@@ -178,22 +178,28 @@ const {data:s}=await db.from("game_scores").select("user_id,points").eq("room_id
 $("scores").textContent=(s||[]).map(x=>(data.find(p=>p.user_id===x.user_id)?.nickname||"Oyuncu")+": "+x.points+" puan").join(" | ");
 }
 async function loadRound(){
-const {data,error}=await db.from("game_rounds")
-.select("id,status,active_player,round_number,game_cards(title,question,target,category)")
-.eq("room_id",room).eq("status","active")
-.order("round_number",{ascending:false}).limit(1);
-if(error)return status(error.message);
-if(!data.length){
-round=null;
-$("card").innerHTML="<h2>🌙 Yeni kart</h2><p>Bir kategori seç ve kart çek!</p>";
-$("answerArea").classList.add("hidden");
-return;
-}
-round=data[0];
-showRound();
-}
+  if(!room)return;
+
+  const {data,error}=await db.from("game_rounds")
+    .select("id,status,active_player,round_number,game_cards(title,question,target,category)")
+    .eq("room_id",room)
+    .order("round_number",{ascending:false})
+    .limit(1);
+
+  if(error)return status(error.message);
+
+  if(!data.length){
+    round=null;
+    $("card").innerHTML="<h2>🌙 Yeni kart</h2><p>Bir kategori seç ve kart çek!</p>";
+    $("answerArea").classList.add("hidden");
+    return;
+  }
+
+  round=data[0];
+  showRound();
 function showRound(){
   const c = round.game_cards;
+  const isActive = round.status === "active";
 
   const categories = {
     romantik: "💕 ROMANTİK",
@@ -209,13 +215,16 @@ function showRound(){
     <h2>${c.title}</h2>
     <p>${c.question}</p>
     <p class="small">Tur ${round.round_number}</p>
+    ${!isActive ? "<p>✅ Bu tur tamamlandı!</p>" : ""}
   `;
 
-  $("answerArea").classList.remove("hidden");
+  $("answerArea").classList.toggle("hidden", !isActive);
 
   let turnText = "";
 
-  if(c.target === "both"){
+  if(!isActive){
+    turnText = "❤️ Bu kartı ikiniz de tamamladınız.";
+  } else if(c.target === "both"){
     turnText = "💕 İkiniz de cevaplayacaksınız!";
   } else if(c.target === "partner"){
     turnText = round.active_player === user.id
@@ -229,16 +238,16 @@ function showRound(){
 
   $("target").textContent = turnText;
 
-  const canAnswer =
+  const canAnswer = isActive && (
     c.target === "both" ||
     (c.target === "partner" && round.active_player !== user.id) ||
-    (c.target === "turn" && round.active_player === user.id);
+    (c.target === "turn" && round.active_player === user.id)
+  );
 
   $("answer").disabled = !canAnswer;
   $("submit").disabled = !canAnswer;
 
-  $("reveal").classList.add("hidden");
-  $("answers").textContent = "";
+  $("reveal").classList.toggle("hidden", isActive);
 }
   
 $("draw").onclick=async()=>{
