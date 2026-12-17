@@ -270,7 +270,24 @@ channel=db.channel("room-"+room)
 .subscribe();
 }
 $("refresh").onclick=async()=>{await loadPlayers();await loadRound();};
-db.auth.onAuthStateChange(async (event, session) => {
+db.auth.onAuthStateChange((event, session) => {
+  user = session?.user || null;
+
+  if (event === "SIGNED_OUT") {
+    room = null;
+    round = null;
+    localStorage.removeItem("ah_room");
+    localStorage.removeItem("ah_code");
+    screen("auth");
+    return;
+  }
+
+  if (user) {
+    screen("lobby");
+  } else {
+    screen("auth");
+  }
+});
   user = session?.user || null;
 
   if (event === "SIGNED_OUT") {
