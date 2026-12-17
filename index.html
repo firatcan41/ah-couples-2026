@@ -240,13 +240,7 @@ function showRound(){
   $("reveal").classList.add("hidden");
   $("answers").textContent = "";
 }
-const c=round.game_cards;
-$("card").innerHTML="<div class='small'>"+c.title+"</div><h2>"+c.question+"</h2><p class='small'>Kart numarası: "+round.round_number+"</p>";
-$("answerArea").classList.remove("hidden");
-$("target").textContent=c.target==="both"?"İkiniz de cevaplayın.":c.target==="partner"?"Bu kartı diğer oyuncu cevaplamalı.":"Kartı çeken oyuncu cevaplamalı.";
-$("reveal").classList.add("hidden");
-$("answers").textContent="";
-}
+  
 $("draw").onclick=async()=>{
 if(!room)return status("Önce bir odaya katıl.");
 const {data,error}=await db.rpc("draw_game_card",{
