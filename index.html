@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#160d17">
+<title>AFTER HOURS ❤️‍🔥</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#160d17;color:#fff0f5;font-family:Arial,sans-serif;padding:20px}
+main{max-width:520px;margin:auto}
+h1{letter-spacing:3px;color:#ff91b7}
+h2{font-size:21px}
+.panel{background:#281a28;border:1px solid #684057;border-radius:17px;padding:18px;margin:14px 0}
+input,button{width:100%;padding:13px;border-radius:10px;margin:6px 0;font-size:15px}
+input{background:#1b121d;color:white;border:1px solid #78516a}
+button{background:#b74676;color:white;border:0;font-weight:bold;cursor:pointer}
+button.secondary{background:#483044}
+button:disabled{opacity:.5}
+.small{font-size:13px;color:#c9a9ba}
+.card{background:linear-gradient(140deg,#592a46,#261627);padding:27px 18px;border:1px solid #bc688e;border-radius:18px;text-align:center;margin:18px 0}
+.card h2{color:#ff9cbe}
+.hidden{display:none!important}
+#status{color:#ffb1cb;white-space:pre-wrap;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="small">LOVE • LAUGHTER • DESIRE</div>
+<h1>AFTER HOURS 🌙</h1>
+<p class="small">Sadece ikinize özel bir gece.</p>
+</header>
+
+<section id="auth" class="panel">
+<h2>Oyuncu girişi</h2>
+<input id="email" type="email" placeholder="E-posta adresin">
+<input id="password" type="password" placeholder="Parolan" autocomplete="current-password">
+<button id="login">Giriş yap</button>
+<button id="signup" class="secondary">Yeni hesap oluştur</button>
+<p class="small">İkiniz de kendi hesabınızla giriş yapın.</p>
+</section>
+
+<section id="lobby" class="hidden">
+<div class="panel">
+<h2>Oyun odası ❤️</h2>
+<button id="create">Yeni oda oluştur</button>
+<input id="code" placeholder="Sevgilinin davet kodu">
+<button id="join" class="secondary">Odaya katıl</button>
+<div id="roomInfo" class="small"></div>
+</div>
+</section>
+
+<section id="game" class="hidden">
+<div class="panel">
+<div class="small">OYUN ODASI</div>
+<h2 id="roomCode"></h2>
+<div id="players" class="small"></div>
+<div id="scores"></div>
+</div>
+<div class="panel">
+<h2>Kategori seç</h2>
+<select id="category" style="width:100%;padding:12px;border-radius:10px;background:#251a29;color:white">
+<option value="romantik">💕 Romantik</option>
+<option value="flort">😘 Flört</option>
+<option value="cesur">🔥 Cesur</option>
+<option value="komik">😂 Komik</option>
+</select>
+<button id="draw">Kart çek</button>
+<div id="card" class="card">
+<h2>🌙 AFTER HOURS</h2>
+<p>Yeni bir kart seni bekliyor.</p>
+</div>
+<div id="answerArea" class="hidden">
+<div id="target" class="small"></div>
+<textarea id="answer" placeholder="Cevabını buraya yaz..." style="width:100%;height:90px;background:#1b121d;color:white;border:1px solid #78516a;border-radius:10px;padding:12px"></textarea>
+<button id="submit">Cevabı gönder</button>
+<button id="reveal" class="secondary hidden">Cevapları göster</button>
+<div id="answers" class="small"></div>
+</div>
+</div>
+<button id="refresh" class="secondary">Oyunu yenile</button>
+</section>
+<p id="status"></p>
+</main>
+
+<script>
+const SUPABASE_URL="https://afpwxvndrgsoeefvokxd.supabase.co";
+const SUPABASE_KEY="BURAYA_SUPABASE_PUBLISHABLE_KEY";
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let user=null,room=null,round=null,channel=null;
+
+const $=id=>document.getElementById(id);
+function status(t){$("status").textContent=t}
+function screen(name){
+$("auth").classList.toggle("hidden",name!=="auth");
+$("lobby").classList.toggle("hidden",name!=="lobby");
+$("game").classList.toggle("hidden",name!=="game");
+}
+function saveRoom(id,code){
+room=id;
+localStorage.setItem("ah_room",id);
+localStorage.setItem("ah_code",code||"");
+}
+async function checkSession(){
+const {data}=await db.auth.getSession();
+user=data.session?.user||null;
+if(user){
+screen("lobby");
+const saved=localStorage.getItem("ah_room");
+if(saved){room=saved;await loadRoom();}
+}else screen("auth");
+}
+$("signup").onclick=async()=>{
+const {data,error}=await db.auth.signUp({
+email:$("email").value.trim(),
+password:$("password").value
+});
+if(error)return status(error.message);
+status(data.session?"Hesap oluşturuldu!":"Hesap oluşturuldu. E-postanı doğrula, sonra giriş yap.");
+};
+$("login").onclick=async()=>{
+const {error}=await db.auth.signInWithPassword({
+email:$("email").value.trim(),
+password:$("password").value
+});
+if(error)return status(error.message);
+status("Giriş başarılı!");
+await checkSession();
+};
+$("create").onclick=async()=>{
+const {data,error}=await db.rpc("create_game_room");
+if(error)return status(error.message);
+const result=Array.isArray(data)?data[0]:data;
+saveRoom(result.room_id,result.invite_code);
+$("roomInfo").textContent="Davet kodun: "+result.invite_code;
+await loadRoom();
+};
+$("join").onclick=async()=>{
+const code=$("code").value.trim();
+if(!code)return status("Davet kodunu gir.");
+const {data,error}=await db.rpc("join_game_room",{p_code:code});
+if(error)return status(error.message);
+saveRoom(data,code.toUpperCase());
+await loadRoom();
+};
+async function loadRoom(){
+if(!room)return;
+const {data,error}=await db.from("rooms").select("*").eq("id",room).single();
+if(error)return status(error.message);
+screen("game");
+$("roomCode").textContent="ODA "+(data.invite_code||localStorage.getItem("ah_code"));
+await loadPlayers();
+await loadRound();
+subscribe();
+}
+async function loadPlayers(){
+const {data,error}=await db.from("room_members").select("user_id,nickname").eq("room_id",room);
+if(error)return status(error.message);
+$("players").textContent=(data||[]).map(x=>x.nickname+(x.user_id===user.id?" (Sen)":"")).join(" • ");
+const {data:s}=await db.from("game_scores").select("user_id,points").eq("room_id",room);
+$("scores").textContent=(s||[]).map(x=>(data.find(p=>p.user_id===x.user_id)?.nickname||"Oyuncu")+": "+x.points+" puan").join(" | ");
+}
+async function loadRound(){
+const {data,error}=await db.from("game_rounds")
+.select("id,status,active_player,round_number,game_cards(title,question,target)")
+.eq("room_id",room).eq("status","active")
+.order("round_number",{ascending:false}).limit(1);
+if(error)return status(error.message);
+if(!data.length){
+round=null;
+$("card").innerHTML="<h2>🌙 Yeni kart</h2><p>Bir kategori seç ve kart çek!</p>";
+$("answerArea").classList.add("hidden");
+return;
+}
+round=data[0];
+showRound();
+}
+function showRound(){
+const c=round.game_cards;
+$("card").innerHTML="<div class='small'>"+c.title+"</div><h2>"+c.question+"</h2><p class='small'>Kart numarası: "+round.round_number+"</p>";
+$("answerArea").classList.remove("hidden");
+$("target").textContent=c.target==="both"?"İkiniz de cevaplayın.":c.target==="partner"?"Bu kartı diğer oyuncu cevaplamalı.":"Kartı çeken oyuncu cevaplamalı.";
+$("reveal").classList.add("hidden");
+$("answers").textContent="";
+}
+$("draw").onclick=async()=>{
+if(!room)return status("Önce bir odaya katıl.");
+const {data,error}=await db.rpc("draw_game_card",{
+p_room:room,p_category:$("category").value
+});
+if(error)return status(error.message);
+const r=Array.isArray(data)?data[0]:data;
+if(!r)return status("Kart bulunamadı.");
+await loadRound();
+};
+$("submit").onclick=async()=>{
+if(!round)return status("Aktif kart yok.");
+const answer=$("answer").value.trim();
+if(!answer)return status("Önce cevabını yaz.");
+const {data,error}=await db.rpc("submit_game_answer",{
+p_round:round.id,p_answer:answer
+});
+if(error)return status(error.message);
+$("answer").value="";
+status(data?"İkinizin cevabı da geldi! Puanlar güncellendi.":"Cevabın kaydedildi. Diğer oyuncu bekleniyor.");
+if(data){$("reveal").classList.remove("hidden");await loadPlayers();}
+};
+$("reveal").onclick=async()=>{
+const {data,error}=await db.rpc("reveal_game_answers",{p_round:round.id});
+if(error)return status(error.message);
+$("answers").textContent=(data||[]).map(x=>x.user_id===user.id?"Sen: ":"Sevgilin: "+x.answer).join(" • ");
+$("answers").textContent=(data||[]).map(x=>(x.user_id===user.id?"Sen: ":"Diğer oyuncu: ")+x.answer).join(" | ");
+};
+function subscribe(){
+if(channel)db.removeChannel(channel);
+channel=db.channel("room-"+room)
+.on("postgres_changes",{event:"*",schema:"public",table:"game_rounds",filter:"room_id=eq."+room},async()=>{await loadRound();await loadPlayers();})
+.on("postgres_changes",{event:"*",schema:"public",table:"game_scores",filter:"room_id=eq."+room},loadPlayers)
+.on("postgres_changes",{event:"*",schema:"public",table:"room_members",filter:"room_id=eq."+room},loadPlayers)
+.subscribe();
+}
+$("refresh").onclick=async()=>{await loadPlayers();await loadRound();};
+db.auth.onAuthStateChange((_event,session)=>{
+user=session?.user||null;
+if(user)screen("lobby");else screen("auth");
+});
+checkSession();
+</script>
+</body>
+</html>
