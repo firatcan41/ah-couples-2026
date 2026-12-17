@@ -165,7 +165,7 @@ $("scores").textContent=(s||[]).map(x=>(data.find(p=>p.user_id===x.user_id)?.nic
 }
 async function loadRound(){
 const {data,error}=await db.from("game_rounds")
-.select("id,status,active_player,round_number,game_cards(title,question,target)")
+.select("id,status,active_player,round_number,game_cards(title,question,target,category)")
 .eq("room_id",room).eq("status","active")
 .order("round_number",{ascending:false}).limit(1);
 if(error)return status(error.message);
