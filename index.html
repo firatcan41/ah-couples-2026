@@ -278,6 +278,7 @@ channel=db.channel("room-"+room)
 .subscribe();
 }
 $("refresh").onclick=async()=>{await loadPlayers();await loadRound();};
+
 db.auth.onAuthStateChange((event, session) => {
   user = session?.user || null;
 
@@ -296,28 +297,7 @@ db.auth.onAuthStateChange((event, session) => {
     screen("auth");
   }
 });
-  user = session?.user || null;
 
-  if (event === "SIGNED_OUT") {
-    room = null;
-    round = null;
-    localStorage.removeItem("ah_room");
-    localStorage.removeItem("ah_code");
-    screen("auth");
-    return;
-  }
-
-  if (event === "SIGNED_IN" && user) {
-    const savedRoom = localStorage.getItem("ah_room");
-
-    if (savedRoom) {
-      room = savedRoom;
-      await loadRoom();
-    } else {
-      screen("lobby");
-    }
-  }
-});
 checkSession();
 </script>
 </body>
