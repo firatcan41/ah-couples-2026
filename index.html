@@ -143,10 +143,7 @@ $("login").onclick=async()=>{
     status("Beklenmeyen hata: " + e.message);
   }
 };
-if(error)return status(error.message);
-status("Giriş başarılı!");
-await checkSession();
-};
+  
 $("create").onclick=async()=>{
 const {data,error}=await db.rpc("create_game_room");
 if(error)return status(error.message);
