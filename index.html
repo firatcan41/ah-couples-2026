@@ -179,6 +179,53 @@ round=data[0];
 showRound();
 }
 function showRound(){
+  const c = round.game_cards;
+
+  const categories = {
+    romantik: "💕 ROMANTİK",
+    flort: "😘 FLÖRT",
+    cesur: "🔥 CESUR",
+    komik: "😂 KOMİK"
+  };
+
+  const categoryLabel = categories[c.category] || c.category.toUpperCase();
+
+  $("card").innerHTML = `
+    <div class="small">${categoryLabel}</div>
+    <h2>${c.title}</h2>
+    <p>${c.question}</p>
+    <p class="small">Tur ${round.round_number}</p>
+  `;
+
+  $("answerArea").classList.remove("hidden");
+
+  let turnText = "";
+
+  if(c.target === "both"){
+    turnText = "💕 İkiniz de cevaplayacaksınız!";
+  } else if(c.target === "partner"){
+    turnText = round.active_player === user.id
+      ? "🔥 Kartı sen çektin. Sevgilin cevaplayacak."
+      : "🔥 Şimdi sen cevaplayacaksın!";
+  } else {
+    turnText = round.active_player === user.id
+      ? "😂 Senin sıran! Cevabını yaz."
+      : "⏳ Sevgilinin sırası. Bekle!";
+  }
+
+  $("target").textContent = turnText;
+
+  const canAnswer =
+    c.target === "both" ||
+    (c.target === "partner" && round.active_player !== user.id) ||
+    (c.target === "turn" && round.active_player === user.id);
+
+  $("answer").disabled = !canAnswer;
+  $("submit").disabled = !canAnswer;
+
+  $("reveal").classList.add("hidden");
+  $("answers").textContent = "";
+}
 const c=round.game_cards;
 $("card").innerHTML="<div class='small'>"+c.title+"</div><h2>"+c.question+"</h2><p class='small'>Kart numarası: "+round.round_number+"</p>";
 $("answerArea").classList.remove("hidden");
