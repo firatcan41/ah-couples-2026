@@ -122,10 +122,27 @@ if(error)return status(error.message);
 status(data.session?"Hesap oluşturuldu!":"Hesap oluşturuldu. E-postanı doğrula, sonra giriş yap.");
 };
 $("login").onclick=async()=>{
-const {error}=await db.auth.signInWithPassword({
-email:$("email").value.trim(),
-password:$("password").value
-});
+  status("Giriş işlemi başlatılıyor...");
+
+  try {
+    const {data,error}=await db.auth.signInWithPassword({
+      email:$("email").value.trim(),
+      password:$("password").value
+    });
+
+    if(error) {
+      status("Giriş hatası: " + error.message);
+      return;
+    }
+
+    user=data.user;
+    status("Giriş başarılı!");
+    await checkSession();
+
+  } catch(e) {
+    status("Beklenmeyen hata: " + e.message);
+  }
+};
 if(error)return status(error.message);
 status("Giriş başarılı!");
 await checkSession();
